@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Area {
+  id          String      @id @default(cuid())
+  nombre      String
+  descripcion String?
+  color       String?
+  orden       Int         @default(0)
+  ambito      String      @default("IGLESIA")
+  activo      Boolean     @default(true)
+  pendientes  Pendiente[]
+  eventos     Evento[]
+  informes    InformeReunion[]
+  responsables Responsable[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Unidad {
+  id           String        @id @default(cuid())
+  nombre       String
+  tipo         String        @default("BARRIO")
+  activo       Boolean       @default(true)
+  responsables Responsable[]
+  pendientes   Pendiente[]
+  eventos      Evento[]
+  informes     InformeReunion[]
+  entrevistados Entrevistado[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Responsable {
+  id          String      @id @default(cuid())
+  nombre      String
+  llamamiento String?
+  telefono    String?
+  email       String?
+  area        Area?       @relation(fields: [areaId], references: [id])
+  areaId      String?
+  unidad      Unidad?     @relation(fields: [unidadId], references: [id])
+  unidadId    String?
+  global      Boolean     @default(false)
+  activo      Boolean     @default(true)
+  pendientes  Pendiente[]
+  subtareas   SubtareaPendiente[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Pendiente {
+  id               String        @id @default(cuid())
+  titulo           String
+  descripcion      String?
+  area             Area          @relation(fields: [areaId], references: [id])
+  areaId           String
+  unidad           Unidad?       @relation(fields: [unidadId], references: [id])
+  unidadId         String?
+  responsable      Responsable?  @relation(fields: [responsableId], references: [id])
+  responsableId    String?
+  estado           String        @default("PENDIENTE")
+  prioridad        String        @default("MEDIA")
+  orden            Int           @default(0)
+  fechaVencimiento DateTime?
+  proximaRevision  DateTime?
+  recordatorio     Boolean       @default(false)
+  completadoEn     DateTime?
+  origenInforme    InformeReunion? @relation("PendientesDelInforme", fields: [origenInformeId], references: [id])
+  origenInformeId  String?
+  seguimientos     Seguimiento[]
+  subtareas        SubtareaPendiente[]
+  eventos          Evento[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model InformeReunion {
+  id           String      @id @default(cuid())
+  titulo       String?
+  texto        String
+  archivoUrl   String?
+  archivoTipo  String?
+  fotoUrl      String?
+  fotoTipo     String?
+  fechaReunion DateTime
+  area         Area        @relation(fields: [areaId], references: [id])
+  areaId       String
+  unidad       Unidad?     @relation(fields: [unidadId], references: [id])
+  unidadId     String?
+  createdAt    DateTime    @default(now())
+  pendientes   Pendiente[] @relation("PendientesDelInforme")
+}
+
+model Seguimiento {
+  id          String    @id @default(cuid())
+  pendiente   Pendiente @relation(fields: [pendienteId], references: [id], onDelete: Cascade)
+  pendienteId String
+  nota        String
+  createdAt   DateTime  @default(now())
+}
+
+model SubtareaPendiente {
+  id               String        @id @default(cuid())
+  titulo           String
+  prioridad        String        @default("MEDIA")
+  fechaVencimiento DateTime?
+  completada       Boolean       @default(false)
+  orden            Int           @default(0)
+  pendiente        Pendiente     @relation(fields: [pendienteId], references: [id], onDelete: Cascade)
+  pendienteId      String
+  responsable      Responsable?  @relation(fields: [responsableId], references: [id])
+  responsableId    String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model Evento {
+  id          String      @id @default(cuid())
+  titulo      String
+  descripcion String?
+  area        Area?       @relation(fields: [areaId], references: [id])
+  areaId      String?
+  unidad      Unidad?     @relation(fields: [unidadId], references: [id])
+  unidadId    String?
+  pendiente   Pendiente?  @relation(fields: [pendienteId], references: [id])
+  pendienteId String?
+  inicio      DateTime
+  fin         DateTime?
+  todoElDia   Boolean     @default(false)
+  recurrencia String   @default("NINGUNA")
+  diaSemana   Int?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Entrevistado {
+  id                String    @id @default(cuid())
+  nombre            String
+  telefono          String?
+  email             String?
+  unidad            Unidad?   @relation(fields: [unidadId], references: [id])
+  unidadId          String?
+  trabajo           String?
+  habilidades       String?
+  llamamientosAnteriores String?
+  estudios          String?
+  queEstudio        String?
+  hobbie            String?
+  idiomas           String?
+  cursoFinanzasPersonales String?
+  planAutosuficienciaFamiliar String?
+  estudioVenSigueme String?
+  asistenciaTemplo  String?
+  preguntasPrevias  String?
+  notas             String?
+  proximaEntrevista DateTime?
+  activo            Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
